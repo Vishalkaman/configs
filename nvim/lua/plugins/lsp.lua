@@ -274,6 +274,7 @@ return {
             return server ~= "tsc" and server ~= "tsgo" and server ~= "ty"
           end, servers),
           automatic_installation = false,
+          automatic_enable = false,
         })
       end, 1500)
 
