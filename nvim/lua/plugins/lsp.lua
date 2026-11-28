@@ -1,34 +1,86 @@
 return {
   {
     "neovim/nvim-lspconfig",
-    event = { "BufReadPre", "BufNewFile" },
+    event = { "BufReadPre", "BufNewFile", "VeryLazy" },
     dependencies = {
-      "williamboman/mason.nvim",
-      "williamboman/mason-lspconfig.nvim",
+      { "williamboman/mason.nvim", cmd = "Mason" },
+      { "williamboman/mason-lspconfig.nvim", lazy = true },
       "hrsh7th/cmp-nvim-lsp",
     },
     config = function()
+      -- Ensure Mason binaries are immediately on PATH without blocking on mason-registry
+      local mason_bin = vim.fn.stdpath("data") .. "/mason/bin"
+      if not vim.env.PATH:find(mason_bin, 1, true) then
+        vim.env.PATH = mason_bin .. ":" .. vim.env.PATH
+      end
+
       -- Load lspconfig defaults
       local lspconfig = require("lspconfig")
-
-      -- Setup Mason
-      require("mason").setup({
-        ui = {
-          border = "rounded",
-          icons = {
-            package_installed = "✓",
-            package_pending = "➜",
-            package_uninstalled = "✗",
-          },
-        },
-      })
-
       local capabilities = require("cmp_nvim_lsp").default_capabilities()
 
-      -- Global LSP keymaps using the modern LspAttach autocmd
-      vim.api.nvim_create_autocmd("LspAttach", {
-        group = vim.api.nvim_create_augroup("UserLspConfig", { clear = true }),
+      -- Track active LSP indexing/progress for a quiet statusline indicator
+      local lsp_progress = {}
+      vim.api.nvim_create_autocmd("LspProgress", {
+        group = vim.api.nvim_create_augroup("UserLspProgress", { clear = true }),
         callback = function(ev)
+          local client = vim.lsp.get_client_by_id(ev.data.client_id)
+          if not client then
+            return
+          end
+          local value = ev.data.params and ev.data.params.value
+          if not value then
+            return
+          end
+          if value.kind == "end" then
+            lsp_progress[ev.data.client_id] = nil
+          else
+            local msg = value.title or ""
+            if value.message and value.message ~= "" then
+              msg = msg ~= "" and (msg .. ": " .. value.message) or value.message
+            end
+            lsp_progress[ev.data.client_id] = client.name .. (msg ~= "" and (" (" .. msg .. ")") or "")
+          end
+          vim.cmd("redrawstatus")
+        end,
+      })
+
+      -- Global statusline helper showing attached LSPs and indexing state
+      _G.UserLspStatus = function()
+        local bufnr = vim.api.nvim_get_current_buf()
+        local clients = vim.lsp.get_clients({ bufnr = bufnr })
+        local names = {}
+        local prog = {}
+        for _, c in ipairs(clients) do
+          table.insert(names, c.name)
+          if lsp_progress[c.id] then
+            table.insert(prog, lsp_progress[c.id])
+          end
+        end
+        if #prog > 0 then
+          return " [LSP ⟳ " .. table.concat(prog, ", ") .. "]"
+        elseif #names > 0 then
+          return " [LSP: " .. table.concat(names, ", ") .. "]"
+        end
+        return ""
+      end
+      vim.opt.statusline = "%<%f %h%m%r%=%{v:lua.UserLspStatus()} %-14.(%l,%c%V%) %P"
+
+      -- Global LSP keymaps & status refresh using LspAttach / LspDetach
+      local lsp_group = vim.api.nvim_create_augroup("UserLspConfig", { clear = true })
+      vim.api.nvim_create_autocmd("LspDetach", {
+        group = lsp_group,
+        callback = function(ev)
+          lsp_progress[ev.data.client_id] = nil
+          vim.schedule(function()
+            vim.cmd("redrawstatus")
+          end)
+        end,
+      })
+
+      vim.api.nvim_create_autocmd("LspAttach", {
+        group = lsp_group,
+        callback = function(ev)
+          vim.cmd("redrawstatus")
           local map = function(mode, keys, func, desc)
             vim.keymap.set(mode, keys, func, { buffer = ev.buf, desc = desc })
           end
@@ -150,28 +202,80 @@ return {
 
       -- Only include gopls if go is installed on system to avoid errors
       if vim.fn.executable("go") == 1 then
+        vim.lsp.config("gopls", {
+          capabilities = capabilities,
+          settings = {
+            gopls = {
+              completeUnimported = true,
+              usePlaceholders = false,
+              staticcheck = false,
+              analyses = {
+                unusedparams = true,
+              },
+            },
+          },
+        })
         table.insert(servers, "gopls")
       end
-
-      -- Setup mason-lspconfig with automatic installation
-      require("mason-lspconfig").setup({
-        ensure_installed = vim.tbl_filter(function(server)
-          -- tsc (native TS) and ty (Rust Python) are managed externally
-          return server ~= "tsc" and server ~= "tsgo" and server ~= "ty"
-        end, servers),
-        automatic_installation = true,
-      })
 
       -- Configure global capabilities
       vim.lsp.config("*", {
         capabilities = capabilities,
       })
 
-      -- Enable configured high-performance language servers
+      -- Enable configured high-performance language servers immediately
       vim.lsp.enable(servers)
 
       -- Disable slower default servers to prevent duplicate attachments
       vim.lsp.enable({ "ts_ls", "pyright" }, false)
+
+      -- Handle workspace/diagnostic/refresh so cross-file pull diagnostics (e.g. tsc) update immediately
+      vim.lsp.handlers["workspace/diagnostic/refresh"] = function(_, _, ctx)
+        local client = vim.lsp.get_client_by_id(ctx.client_id)
+        if not client then
+          return vim.NIL
+        end
+        for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
+          if vim.api.nvim_buf_is_loaded(bufnr) and vim.lsp.buf_is_attached(bufnr, ctx.client_id) then
+            pcall(vim.lsp.util._refresh, "textDocument/diagnostic", {
+              bufnr = bufnr,
+              client_id = ctx.client_id,
+            })
+          end
+        end
+        return vim.NIL
+      end
+
+      -- Ensure pull diagnostics re-sync on buffer switch, save, or leaving insert mode
+      vim.api.nvim_create_autocmd({ "BufEnter", "InsertLeave", "BufWritePost" }, {
+        group = vim.api.nvim_create_augroup("UserPullDiagnosticRefresh", { clear = true }),
+        callback = function(ev)
+          if vim.api.nvim_buf_is_valid(ev.buf) and vim.bo[ev.buf].buftype == "" then
+            pcall(vim.lsp.util._refresh, "textDocument/diagnostic", { bufnr = ev.buf })
+          end
+        end,
+      })
+
+      -- Defer Mason setup so it never slows down initial file opening or LSP attachment
+      vim.defer_fn(function()
+        require("mason").setup({
+          ui = {
+            border = "rounded",
+            icons = {
+              package_installed = "✓",
+              package_pending = "➜",
+              package_uninstalled = "✗",
+            },
+          },
+        })
+        require("mason-lspconfig").setup({
+          ensure_installed = vim.tbl_filter(function(server)
+            -- tsc (native TS) and ty (Rust Python) are managed externally
+            return server ~= "tsc" and server ~= "tsgo" and server ~= "ty"
+          end, servers),
+          automatic_installation = false,
+        })
+      end, 1500)
 
       -- Distraction-free diagnostics: no noisy inline virtual text
       vim.diagnostic.config({
