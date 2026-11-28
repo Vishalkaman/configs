@@ -40,6 +40,10 @@ return {
           LineNr = { fg = "#727169" },
           CursorLineNr = { fg = "#E58B58", bold = true },
 
+          -- High-contrast Visual selection preserving syntax text colors
+          Visual = { bg = "#3B5378" },
+          VisualNOS = { bg = "#3B5378" },
+
           -- Origami folds (warm and clearly distinguished)
           Folded = { fg = "#FFA066", bg = "#22222E" },
           FoldColumn = { fg = "#E58B58", bg = "none" },

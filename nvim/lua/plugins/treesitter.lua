@@ -4,6 +4,9 @@ return {
     branch = "master",
     build = ":TSUpdate",
     event = { "BufReadPost", "BufNewFile" },
+    dependencies = {
+      { "nvim-treesitter/nvim-treesitter-textobjects", branch = "master" },
+    },
     opts = {
       ensure_installed = {
         "go",
@@ -38,6 +41,59 @@ return {
           node_incremental = "<C-space>",
           scope_incremental = false,
           node_decremental = "<C-S-Space>",
+        },
+      },
+      textobjects = {
+        select = {
+          enable = true,
+          lookahead = true,
+          keymaps = {
+            ["aa"] = { query = "@parameter.outer", desc = "Select outer parameter / item" },
+            ["ia"] = { query = "@parameter.inner", desc = "Select inner parameter / item" },
+            ["af"] = { query = "@function.outer", desc = "Select outer function" },
+            ["if"] = { query = "@function.inner", desc = "Select inner function" },
+            ["ac"] = { query = "@class.outer", desc = "Select outer class / type" },
+            ["ic"] = { query = "@class.inner", desc = "Select inner class / type" },
+            ["ab"] = { query = "@block.outer", desc = "Select outer block" },
+            ["ib"] = { query = "@block.inner", desc = "Select inner block" },
+            ["ak"] = { query = "@assignment.lhs", desc = "Select assignment / property key" },
+            ["ik"] = { query = "@assignment.lhs", desc = "Select assignment / property key" },
+            ["av"] = { query = "@assignment.rhs", desc = "Select assignment / property value" },
+            ["iv"] = { query = "@assignment.rhs", desc = "Select assignment / property value" },
+          },
+        },
+        move = {
+          enable = true,
+          set_jumps = true,
+          goto_next_start = {
+            ["]a"] = { query = "@parameter.inner", desc = "Next parameter / item" },
+            ["]f"] = { query = "@function.outer", desc = "Next function" },
+            ["]c"] = { query = "@class.outer", desc = "Next class / type" },
+          },
+          goto_next_end = {
+            ["]A"] = { query = "@parameter.outer", desc = "Next parameter end" },
+            ["]F"] = { query = "@function.outer", desc = "Next function end" },
+            ["]C"] = { query = "@class.outer", desc = "Next class / type end" },
+          },
+          goto_previous_start = {
+            ["[a"] = { query = "@parameter.inner", desc = "Previous parameter / item" },
+            ["[f"] = { query = "@function.outer", desc = "Previous function" },
+            ["[c"] = { query = "@class.outer", desc = "Previous class / type" },
+          },
+          goto_previous_end = {
+            ["[A"] = { query = "@parameter.outer", desc = "Previous parameter end" },
+            ["[F"] = { query = "@function.outer", desc = "Previous function end" },
+            ["[C"] = { query = "@class.outer", desc = "Previous class / type end" },
+          },
+        },
+        swap = {
+          enable = true,
+          swap_next = {
+            ["]s"] = { query = "@parameter.inner", desc = "Swap with next parameter / item" },
+          },
+          swap_previous = {
+            ["[s"] = { query = "@parameter.inner", desc = "Swap with previous parameter / item" },
+          },
         },
       },
     },
