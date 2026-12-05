@@ -12,13 +12,28 @@ map("i", "<C-l>", "<Right>", { desc = "Move right in insert mode" })
 -- Quick escape: 'jk' in insert mode
 map("i", "jk", "<Esc>", { desc = "Exit insert mode" })
 
--- Toggle comment (Ctrl-/ and Ctrl-_ for all terminal formats)
-map("n", "<C-/>", "gcc", { remap = true, desc = "Toggle line comment" })
-map("n", "<C-_>", "gcc", { remap = true, desc = "Toggle line comment" })
-map("v", "<C-/>", "gc", { remap = true, desc = "Toggle selection comment" })
-map("v", "<C-_>", "gc", { remap = true, desc = "Toggle selection comment" })
-map("i", "<C-/>", "<cmd>normal gcc<CR>", { desc = "Toggle line comment" })
-map("i", "<C-_>", "<cmd>normal gcc<CR>", { desc = "Toggle line comment" })
+-- Toggle comment (Ctrl-/, Ctrl-_, and CSI-u Ctrl-/ across all terminal/tmux configs)
+local function toggle_comment_insert()
+  local row, col = unpack(vim.api.nvim_win_get_cursor(0))
+  local line = vim.api.nvim_get_current_line()
+  -- Move temporarily to first non-blank so context-aware commentstring (e.g. JSX) detects the line accurately
+  local first_non_blank = #(line:match("^(%s*)") or "")
+  if first_non_blank < #line then
+    local target_col = line:match("^%s*{/%*") and math.min(#line - 1, first_non_blank + 2) or first_non_blank
+    vim.api.nvim_win_set_cursor(0, { row, target_col })
+  end
+  vim.cmd("normal gcc")
+  local new_line = vim.api.nvim_get_current_line()
+  local delta = #new_line - #line
+  local new_col = math.max(0, math.min(#new_line, col + delta))
+  vim.api.nvim_win_set_cursor(0, { row, new_col })
+end
+
+for _, key in ipairs({ "<C-/>", "<C-_>", "<Esc>[47;5u" }) do
+  map("n", key, "gcc", { remap = true, desc = "Toggle line comment" })
+  map("x", key, "gc", { remap = true, desc = "Toggle selection comment" })
+  map("i", key, toggle_comment_insert, { desc = "Toggle line comment" })
+end
 
 -- Add line below (Ctrl-Enter) and line above (Ctrl-Shift-Enter) in both insert and normal mode
 -- Equivalent to Esc + o (below) and Esc + O (above)

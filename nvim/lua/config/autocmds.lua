@@ -35,23 +35,40 @@ local function should_save_view(buf)
   return vim.fn.filereadable(filename) == 1
 end
 
--- Save folds whenever leaving a window or writing the buffer
+-- Save folds whenever leaving a window, writing a buffer, or exiting Neovim
 vim.api.nvim_create_autocmd({ "BufWinLeave", "BufWritePost" }, {
   group = fold_augroup,
   pattern = "*",
   callback = function(args)
-    if should_save_view(args.buf) then
+    if args.buf == vim.api.nvim_get_current_buf() and should_save_view(args.buf) then
       vim.cmd("silent! mkview")
     end
   end,
 })
 
--- Load folds whenever entering a window
+vim.api.nvim_create_autocmd("VimLeavePre", {
+  group = fold_augroup,
+  pattern = "*",
+  callback = function()
+    for _, win in ipairs(vim.api.nvim_list_wins()) do
+      local buf = vim.api.nvim_win_get_buf(win)
+      if should_save_view(buf) then
+        vim.api.nvim_win_call(win, function()
+          vim.cmd("silent! mkview")
+        end)
+      end
+    end
+  end,
+})
+
+-- Ensure Treesitter foldexpr is active and restore saved folds whenever entering a window
 vim.api.nvim_create_autocmd({ "BufWinEnter" }, {
   group = fold_augroup,
   pattern = "*",
   callback = function(args)
     if should_save_view(args.buf) then
+      vim.wo[0].foldmethod = "expr"
+      vim.wo[0].foldexpr = "v:lua.vim.treesitter.foldexpr()"
       vim.cmd("silent! loadview")
     end
   end,

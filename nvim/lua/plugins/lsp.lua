@@ -9,13 +9,12 @@ return {
     },
     config = function()
       -- Ensure Mason binaries are immediately on PATH without blocking on mason-registry
-      local mason_bin = vim.fn.stdpath("data") .. "/mason/bin"
+      local path_sep = vim.fn.has("win32") == 1 and ";" or ":"
+      local mason_bin = vim.fs.joinpath(vim.fn.stdpath("data"), "mason", "bin")
       if not vim.env.PATH:find(mason_bin, 1, true) then
-        vim.env.PATH = mason_bin .. ":" .. vim.env.PATH
+        vim.env.PATH = mason_bin .. path_sep .. vim.env.PATH
       end
 
-      -- Load lspconfig defaults
-      local lspconfig = require("lspconfig")
       local capabilities = require("cmp_nvim_lsp").default_capabilities()
 
       -- Track active LSP indexing/progress for a quiet statusline indicator
@@ -155,7 +154,67 @@ return {
         "html",         -- HTML
         "cssls",        -- CSS
         "biome",        -- Fast Rust-based linter & formatter (JS, TS, JSX, TSX, JSON, CSS)
+        "lua_ls",       -- Lua & Neovim Lua API
       }
+
+      -- Lua LSP setup (Neovim runtime aware unless a project provides its own .luarc.json)
+      vim.lsp.config("lua_ls", {
+        capabilities = capabilities,
+        on_init = function(client)
+          if client.workspace_folders then
+            local path = client.workspace_folders[1].name
+            if
+              path ~= vim.fn.stdpath("config")
+              and (vim.uv.fs_stat(path .. "/.luarc.json") or vim.uv.fs_stat(path .. "/.luarc.jsonc"))
+            then
+              return
+            end
+          end
+
+          client.config.settings.Lua = vim.tbl_deep_extend("force", client.config.settings.Lua, {
+            runtime = {
+              version = "LuaJIT",
+              path = {
+                "lua/?.lua",
+                "lua/?/init.lua",
+              },
+            },
+            workspace = {
+              checkThirdParty = false,
+              library = {
+                vim.env.VIMRUNTIME,
+              },
+            },
+          })
+        end,
+        settings = {
+          Lua = {
+            diagnostics = {
+              globals = { "vim" },
+            },
+            telemetry = {
+              enable = false,
+            },
+          },
+        },
+      })
+
+      -- Tailwind CSS setup (enables IntelliSense inside cva, cn, clsx, etc.)
+      vim.lsp.config("tailwindcss", {
+        capabilities = capabilities,
+        settings = {
+          tailwindCSS = {
+            classFunctions = { "cva", "cx", "cn", "clsx" },
+            experimental = {
+              classRegex = {
+                { "cva\\(([^)]*)\\)", "[\"'`]([^\"'`]*).*?[\"'`]" },
+                { "cx\\(([^)]*)\\)", "(?:'|\"|`)([^']*)(?:'|\"|`)" },
+                { "cn\\(([^)]*)\\)", "(?:'|\"|`)([^']*)(?:'|\"|`)" },
+              },
+            },
+          },
+        },
+      })
 
       -- Biome setup (detects biome.json, package.json, or git root)
       vim.lsp.config("biome", {
@@ -163,42 +222,25 @@ return {
         capabilities = capabilities,
       })
 
-      -- High-performance native TypeScript/JavaScript LSP: tsc (TypeScript 7+ Go-based native compiler)
+      -- High-performance native TypeScript/JavaScript LSP: tsc (TypeScript 7+ Go-based native compiler via Mason)
       table.insert(servers, "tsc")
 
-      -- High-performance Python LSP: ty (Astral's Rust-based type checker & LSP)
-      if vim.fn.executable("ty") == 1 then
-        lspconfig.ty = {
-          default_config = {
-            cmd = { "ty", "server" },
-            filetypes = { "python" },
-            root_dir = lspconfig.util.root_pattern(
-              "pyproject.toml",
-              "setup.py",
-              "setup.cfg",
-              "requirements.txt",
-              "Pipfile",
-              ".git"
-            ),
-          },
-        }
-        vim.lsp.config("ty", {
-          cmd = { "ty", "server" },
-          filetypes = { "python" },
-          root_markers = {
-            "pyproject.toml",
-            "setup.py",
-            "setup.cfg",
-            "requirements.txt",
-            "Pipfile",
-            ".git",
-          },
-          capabilities = capabilities,
-        })
-        table.insert(servers, "ty")
-      else
-        table.insert(servers, "basedpyright")
-      end
+      -- High-performance Python LSP: ty (Astral's Rust-based type checker & LSP via Mason)
+      vim.lsp.config("ty", {
+        cmd = { "ty", "server" },
+        filetypes = { "python" },
+        root_markers = {
+          "ty.toml",
+          "pyproject.toml",
+          "setup.py",
+          "setup.cfg",
+          "requirements.txt",
+          "Pipfile",
+          ".git",
+        },
+        capabilities = capabilities,
+      })
+      table.insert(servers, "ty")
 
       -- Only include gopls if go is installed on system to avoid errors
       if vim.fn.executable("go") == 1 then
@@ -227,7 +269,7 @@ return {
       vim.lsp.enable(servers)
 
       -- Disable slower default servers to prevent duplicate attachments
-      vim.lsp.enable({ "ts_ls", "pyright" }, false)
+      vim.lsp.enable({ "ts_ls", "pyright", "basedpyright" }, false)
 
       -- Handle workspace/diagnostic/refresh so cross-file pull diagnostics (e.g. tsc) update immediately
       vim.lsp.handlers["workspace/diagnostic/refresh"] = function(_, _, ctx)
@@ -268,10 +310,23 @@ return {
             },
           },
         })
+        local has_npm = vim.fn.executable("npm") == 1
+        local has_python = vim.fn.executable("python3") == 1 or vim.fn.executable("python") == 1
+        local npm_servers = {
+          tailwindcss = true,
+          html = true,
+          cssls = true,
+          biome = true,
+          tsc = true,
+        }
         require("mason-lspconfig").setup({
           ensure_installed = vim.tbl_filter(function(server)
-            -- tsc (native TS) and ty (Rust Python) are managed externally
-            return server ~= "tsc" and server ~= "tsgo" and server ~= "ty"
+            if npm_servers[server] then
+              return has_npm
+            elseif server == "ty" then
+              return has_python
+            end
+            return true
           end, servers),
           automatic_installation = false,
           automatic_enable = false,

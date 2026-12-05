@@ -97,7 +97,12 @@ return {
         },
       },
     },
-    config = function(_, opts)
+    config = function(plugin, opts)
+      -- Ensure nvim-treesitter's own parsers & queries take precedence over stale site/runtime ones,
+      -- while keeping user config queries (~/.config/nvim/queries) highest priority.
+      vim.opt.rtp:prepend(plugin.dir)
+      vim.opt.rtp:prepend(vim.fn.stdpath("config"))
+
       -- Neovim 0.12+ compatibility shim:
       -- Query matches pass captured nodes as TSNode[] instead of single TSNode.
       -- Unwrap the list if present so method calls like node:type() succeed.

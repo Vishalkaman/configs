@@ -59,6 +59,7 @@ opt.foldcolumn = "0"          -- Distraction-free (0 column)
 opt.foldlevel = 99
 opt.foldlevelstart = -1       -- Do not force-open all folds on buffer load; preserve saved views!
 opt.foldenable = true
+opt.foldopen:remove({ "hor", "block" }) -- Do not auto-open folds on horizontal/block moves (l, w, h, etc.)
 opt.viewoptions = { "cursor", "folds" }
 
 -- Do not auto-insert comment leader when opening a new line

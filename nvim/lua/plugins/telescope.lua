@@ -29,6 +29,33 @@ return {
         end
       end
 
+      local find_command
+      local fd_bin = vim.fn.executable("fd") == 1 and "fd"
+        or (vim.fn.executable("fdfind") == 1 and "fdfind" or nil)
+      if fd_bin then
+        find_command = {
+          fd_bin,
+          "--type",
+          "f",
+          "--strip-cwd-prefix",
+          "--hidden",
+          "--exclude",
+          ".git",
+          "--exclude",
+          "node_modules",
+        }
+      elseif vim.fn.executable("rg") == 1 then
+        find_command = {
+          "rg",
+          "--files",
+          "--hidden",
+          "--glob",
+          "!**/.git/*",
+          "--glob",
+          "!**/node_modules/*",
+        }
+      end
+
       return {
         defaults = {
           prompt_prefix = " ❯ ",
@@ -83,17 +110,7 @@ return {
         pickers = {
           find_files = {
             hidden = true,
-            find_command = {
-              "fd",
-              "--type",
-              "f",
-              "--strip-cwd-prefix",
-              "--hidden",
-              "--exclude",
-              ".git",
-              "--exclude",
-              "node_modules",
-            },
+            find_command = find_command,
           },
         },
         extensions = {
