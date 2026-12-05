@@ -16,16 +16,56 @@ map("i", "jk", "<Esc>", { desc = "Exit insert mode" })
 local function toggle_comment_insert()
   local row, col = unpack(vim.api.nvim_win_get_cursor(0))
   local line = vim.api.nvim_get_current_line()
-  -- Move temporarily to first non-blank so context-aware commentstring (e.g. JSX) detects the line accurately
-  local first_non_blank = #(line:match("^(%s*)") or "")
-  if first_non_blank < #line then
-    local target_col = line:match("^%s*{/%*") and math.min(#line - 1, first_non_blank + 2) or first_non_blank
+  local indent = line:match("^(%s*)") or ""
+
+  local ok_ts, ts_comments = pcall(require, "ts-comments.comments")
+  local cs = (ok_ts and ts_comments.get(vim.bo.filetype)) or vim.bo.commentstring
+  local left, right = (cs or ""):match("^%s*(.-)%s*%%s%s*(.-)%s*$")
+
+  -- Empty/whitespace line OR empty comment line: insert/remove comment template and place cursor inside
+  if line:match("^%s*$") then
+    if not left or left == "" then
+      return
+    end
+    local inner = right ~= "" and ("  " .. right) or " "
+    local new_line = indent .. left .. inner
+    vim.api.nvim_set_current_line(new_line)
+    vim.api.nvim_win_set_cursor(0, { row, #(indent .. left .. " ") })
+    return
+  elseif left and left ~= "" and line:match("^%s*" .. vim.pesc(left) .. "%s*" .. vim.pesc(right) .. "%s*$") then
+    vim.api.nvim_set_current_line(indent)
+    vim.api.nvim_win_set_cursor(0, { row, #indent })
+    return
+  end
+
+  -- Move temporarily to content so context-aware commentstring (e.g. JSX) detects the line accurately
+  local old_lead = #indent
+  if old_lead < #line then
+    local target_col = line:match("^%s*{/%*") and math.min(#line - 1, old_lead + 2) or old_lead
     vim.api.nvim_win_set_cursor(0, { row, target_col })
   end
   vim.cmd("normal gcc")
+
   local new_line = vim.api.nvim_get_current_line()
+  local new_lead = #(new_line:match("^(%s*)") or "")
+
+  -- Shift cursor strictly by the prefix change so enclosing suffixes (e.g. ` */}`) remain after cursor
   local delta = #new_line - #line
-  local new_col = math.max(0, math.min(#new_line, col + delta))
+  if #new_line > #line then
+    local anchor = line:sub(old_lead + 1, math.min(#line, old_lead + 8))
+    local pos = anchor ~= "" and new_line:find(anchor, new_lead + 1, true)
+    if pos then
+      delta = (pos - 1) - old_lead
+    end
+  elseif #new_line < #line then
+    local anchor = new_line:sub(new_lead + 1, math.min(#new_line, new_lead + 8))
+    local pos = anchor ~= "" and line:find(anchor, old_lead + 1, true)
+    if pos then
+      delta = new_lead - (pos - 1)
+    end
+  end
+
+  local new_col = math.max(new_lead, math.min(#new_line, col + delta))
   vim.api.nvim_win_set_cursor(0, { row, new_col })
 end
 
@@ -105,3 +145,6 @@ map("v", "K", ":m '<-2<CR>gv=gv", { desc = "Move selection up" })
 -- Keep cursor centered when scrolling half-page
 map("n", "<C-d>", "<C-d>zz", { desc = "Scroll down and center" })
 map("n", "<C-u>", "<C-u>zz", { desc = "Scroll up and center" })
+
+-- Jump between matching pairs with M
+map({ "n", "x", "o" }, "M", "%", { remap = true, desc = "Jump to matching pair" })

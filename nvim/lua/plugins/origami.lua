@@ -12,7 +12,7 @@ return {
       foldtext = {
         enabled = false, -- Replaced below with closing-tag + badge fold renderer
       },
-      pauseFoldsOnSearch = true,
+      pauseFoldsOnSearch = false, -- Only open the fold containing the search match (keep other folds closed)
       foldKeymaps = {
         setup = false, -- Custom <C-h>/<C-l> mappings defined below instead of h/l
       },
@@ -116,7 +116,7 @@ return {
                 end
                 local hidden = foldend - foldstart
                 table.insert(virt_text, { "  " })
-                table.insert(virt_text, { (" 󰁂 %d lines "):format(hidden), "OrigamiFoldBadge" })
+                table.insert(virt_text, { ("(%d)"):format(hidden), "OrigamiFoldBadge" })
                 vim.list_extend(virt_text, get_diag_chunks(buf, foldstart, foldend))
 
                 local wininfo = vim.fn.getwininfo(win)[1]
