@@ -3,7 +3,7 @@ return {
     "stevearc/oil.nvim",
     lazy = false,
     dependencies = {
-      { "echasnovski/mini.icons", opts = {} },
+      "echasnovski/mini.nvim",
       {
         "malewicz1337/oil-git.nvim",
         dependencies = { "stevearc/oil.nvim" },

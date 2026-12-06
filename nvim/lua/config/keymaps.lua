@@ -148,3 +148,6 @@ map("n", "<C-u>", "<C-u>zz", { desc = "Scroll up and center" })
 
 -- Jump between matching pairs with M
 map({ "n", "x", "o" }, "M", "%", { remap = true, desc = "Jump to matching pair" })
+
+-- Paste over visual selection without overwriting the yanked register
+map("x", "p", "P", { desc = "Paste without overwriting register" })
