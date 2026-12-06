@@ -4,6 +4,13 @@ return {
     event = "VeryLazy",
     opts = {
       preset = "helix",
+
+      defer = function(ctx)
+        return ctx.mode == "v"
+          or ctx.mode == "V"
+          or ctx.mode == "<C-V>"
+      end,
+
       spec = {
         { "<leader>f", group = "Find / Telescope" },
         { "<leader>s", group = "Splits & Windows" },
@@ -34,11 +41,13 @@ return {
         { "<leader>go", desc = "Git: Toggle diff overlay" },
         { "<leader>gk", desc = "Git: Show at cursor" },
       },
+
       win = {
         border = "rounded",
         padding = { 1, 2 },
       },
     },
+
     keys = {
       {
         "<leader>?",
