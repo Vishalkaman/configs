@@ -11,6 +11,7 @@ map("i", "<C-l>", "<Right>", { desc = "Move right in insert mode" })
 
 -- Quick escape: 'jk' in insert mode
 map("i", "jk", "<Esc>", { desc = "Exit insert mode" })
+map("v", "jk", "<Esc>", { desc = "Exit insert mode" })
 
 -- Toggle comment (Ctrl-/, Ctrl-_, and CSI-u Ctrl-/ across all terminal/tmux configs)
 local function toggle_comment_insert()
@@ -69,7 +70,7 @@ local function toggle_comment_insert()
   vim.api.nvim_win_set_cursor(0, { row, new_col })
 end
 
-for _, key in ipairs({ "<C-/>", "<C-_>", "<Esc>[47;5u" }) do
+for _, key in ipairs({ "<C-/>", "<C-_>" }) do
   map("n", key, "gcc", { remap = true, desc = "Toggle line comment" })
   map("x", key, "gc", { remap = true, desc = "Toggle selection comment" })
   map("i", key, toggle_comment_insert, { desc = "Toggle line comment" })
@@ -94,9 +95,23 @@ map("i", "<C-S-Enter>", "<Esc>O", { desc = "Add line above" })
 map("i", "<Esc>[13;6u", "<Esc>O", { desc = "Add line above" })
 
 -- Incremental selection (init & expand: Ctrl-Space, shrink: Ctrl-Shift-Space or Backspace)
-map("n", "<C-space>", function()
-  require("nvim-treesitter.incremental_selection").init_selection()
-end, { desc = "Init incremental selection" })
+
+map(
+  "n",
+  "<C-space>",
+  function()
+    local node = vim.treesitter.get_node()
+    if node then
+      local t = node:type()
+      if t == "string_fragment" or t == "attribute_value" or t == "string_content" then
+        vim.cmd("normal! viW")
+        return
+      end
+    end
+    require("nvim-treesitter.incremental_selection").init_selection()
+  end,
+  { desc = "Init incremental selection" }
+)
 
 map("x", "<C-space>", function()
   require("nvim-treesitter.incremental_selection").node_incremental()

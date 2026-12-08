@@ -21,7 +21,7 @@ return {
               bg_gutter = "none",
             },
             syn = {
-              comment = "#E58B58", -- Warm, soft autumn orange (clearly visible, not harsh or overly red)
+              comment = "#8E8C84", -- Warm muted stone gray (readable without standing out loudly)
             },
           },
         },
@@ -29,10 +29,10 @@ return {
       overrides = function(colors)
         local theme = colors.theme
         return {
-          -- Warm, comfortable orangish comments replacing the harsh reddish tone
-          Comment = { fg = "#E58B58", italic = true },
-          ["@comment"] = { fg = "#E58B58", italic = true },
-          ["@comment.documentation"] = { fg = "#FFA066", italic = true },
+          -- Warm muted stone comments replacing the flashy orange tone
+          Comment = { fg = "#8E8C84", italic = true },
+          ["@comment"] = { fg = "#8E8C84", italic = true },
+          ["@comment.documentation"] = { fg = "#9E9B92", italic = true },
           ["@comment.todo"] = { fg = "#1F1F28", bg = "#E58B58", bold = true },
           ["@comment.note"] = { fg = "#1F1F28", bg = "#7FB4CA", bold = true },
 

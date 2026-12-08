@@ -47,6 +47,8 @@ return {
 
       -- 5. Git (`:Git` command, branch tracking, and cursor git inspection)
       require("mini.git").setup({})
+
+      require("mini.ai").setup({})
     end,
     keys = {
       {

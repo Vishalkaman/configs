@@ -151,43 +151,12 @@ return {
       -- List of language servers to install
       local servers = {
         "tailwindcss",           -- Tailwind CSS IntelliSense
-        "emmet_language_server", -- Emmet IntelliSense & abbreviation expansion
         "html",                  -- HTML
         "cssls",                 -- CSS
         "biome",                 -- Fast Rust-based linter & formatter (JS, TS, JSX, TSX, JSON, CSS)
         "lua_ls",                -- Lua & Neovim Lua API
       }
 
-      -- Emmet Language Server setup (works in projects and standalone HTML/CSS/JSX/TSX files)
-      vim.lsp.config("emmet_language_server", {
-        capabilities = capabilities,
-        filetypes = {
-          "astro",
-          "css",
-          "eruby",
-          "html",
-          "htmlangular",
-          "htmldjango",
-          "javascriptreact",
-          "less",
-          "php",
-          "sass",
-          "scss",
-          "svelte",
-          "typescriptreact",
-          "vue",
-          "xml",
-        },
-        root_dir = function(bufnr, on_dir)
-          local fname = vim.api.nvim_buf_get_name(bufnr)
-          on_dir(vim.fs.root(bufnr, { "package.json", ".git" }) or vim.fs.dirname(fname))
-        end,
-        init_options = {
-          showAbbreviationSuggestions = true,
-          showExpandedAbbreviation = "always",
-          showSuggestionsAsSnippets = true,
-        },
-      })
 
       -- Lua LSP setup (Neovim runtime aware unless a project provides its own .luarc.json)
       vim.lsp.config("lua_ls", {
@@ -346,7 +315,6 @@ return {
         local has_python = vim.fn.executable("python3") == 1 or vim.fn.executable("python") == 1
         local npm_servers = {
           tailwindcss = true,
-          emmet_language_server = true,
           html = true,
           cssls = true,
           biome = true,
