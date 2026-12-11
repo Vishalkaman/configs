@@ -4,7 +4,7 @@ return {
     dependencies = {
       "kevinhwang91/promise-async",
     },
-    event = "BufReadPost",
+    event = { "BufReadPost", "BufNewFile" },
     opts = function()
       local function set_fold_hls()
         vim.api.nvim_set_hl(0, "UfoFoldEllipsis", { fg = "#727169" })
@@ -89,7 +89,7 @@ return {
           if buftype ~= "" then
             return ""
           end
-          return { "lsp", "indent" }
+          return { "treesitter", "indent" }
         end,
         preview = {
           win_config = {
@@ -148,8 +148,10 @@ return {
       {
         "<C-h>",
         function()
-          local ok = pcall(vim.cmd.normal, { "zc", bang = false })
-          if not ok then
+          -- Close the innermost open fold at cursor; fall back to tmux/window navigation if none
+          if vim.fn.foldclosed(".") == -1 and vim.fn.foldlevel(".") > 0 then
+            pcall(vim.cmd.normal, { "zc", bang = true })
+          else
             pcall(vim.cmd, "TmuxNavigateLeft")
           end
         end,
@@ -159,8 +161,9 @@ return {
       {
         "<C-l>",
         function()
+          -- Open fold if cursor is on a closed fold; otherwise navigate right
           if vim.fn.foldclosed(".") > -1 then
-            pcall(vim.cmd.normal, { "zo", bang = false })
+            pcall(vim.cmd.normal, { "zo", bang = true })
           else
             pcall(vim.cmd, "TmuxNavigateRight")
           end

@@ -94,7 +94,7 @@ return {
               max_length = 0,
             },
             label = { after = { 0, 0 }, matches = false },
-            pattern = "[(){}%[%]]",
+            pattern = "[][(){}]",
           })
         end,
         desc = "Flash: Jump to bracket ( { [ ) } ]",
