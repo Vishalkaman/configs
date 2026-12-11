@@ -148,28 +148,24 @@ return {
       {
         "<C-h>",
         function()
-          -- Close the innermost open fold at cursor; fall back to tmux/window navigation if none
+          -- Close the innermost open fold at cursor
           if vim.fn.foldclosed(".") == -1 and vim.fn.foldlevel(".") > 0 then
             pcall(vim.cmd.normal, { "zc", bang = true })
-          else
-            pcall(vim.cmd, "TmuxNavigateLeft")
           end
         end,
         mode = "n",
-        desc = "UFO: Close fold (or navigate left)",
+        desc = "UFO: Close fold",
       },
       {
         "<C-l>",
         function()
-          -- Open fold if cursor is on a closed fold; otherwise navigate right
+          -- Open fold if cursor is on a closed fold
           if vim.fn.foldclosed(".") > -1 then
             pcall(vim.cmd.normal, { "zo", bang = true })
-          else
-            pcall(vim.cmd, "TmuxNavigateRight")
           end
         end,
         mode = "n",
-        desc = "UFO: Open fold (or navigate right)",
+        desc = "UFO: Open fold",
       },
     },
   },
