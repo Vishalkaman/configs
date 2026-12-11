@@ -16,6 +16,10 @@ return {
       end
 
       local capabilities = require("cmp_nvim_lsp").default_capabilities()
+      capabilities.textDocument.foldingRange = {
+        dynamicRegistration = false,
+        lineFoldingOnly = true,
+      }
 
       -- Track active LSP indexing/progress for a quiet statusline indicator
       local lsp_progress = {}

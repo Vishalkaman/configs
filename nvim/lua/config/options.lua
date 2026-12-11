@@ -52,15 +52,13 @@ opt.undofile = true
 opt.updatetime = 200
 opt.timeoutlen = 300
 
--- Folding (Instant Treesitter-based folds with persistent state)
-opt.foldmethod = "expr"
-opt.foldexpr = "v:lua.vim.treesitter.foldexpr()"
+-- Folding (Managed cleanly by nvim-ufo)
 opt.foldcolumn = "0"          -- Distraction-free (0 column)
-opt.foldlevel = 99
-opt.foldlevelstart = -1       -- Do not force-open all folds on buffer load; preserve saved views!
+opt.foldlevel = 99            -- Required for nvim-ufo
+opt.foldlevelstart = 99
 opt.foldenable = true
+opt.fillchars:append({ fold = " ", foldopen = "▾", foldsep = " ", foldclose = "▸" })
 opt.foldopen:remove({ "hor", "block" }) -- Do not auto-open folds on horizontal/block moves (l, w, h, etc.)
-opt.viewoptions = { "cursor", "folds" }
 
 -- Do not auto-insert comment leader when opening a new line
 opt.formatoptions:remove({ "c", "r", "o" })

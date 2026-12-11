@@ -84,6 +84,53 @@ return {
         end,
         desc = "Toggle Flash Search",
       },
+      {
+        "<C-g>",
+        mode = { "n", "x", "o" },
+        function()
+          require("flash").jump({
+            search = {
+              mode = "search",
+              max_length = 0,
+            },
+            label = { after = { 0, 0 }, matches = false },
+            pattern = "[(){}%[%]]",
+          })
+        end,
+        desc = "Flash: Jump to bracket ( { [ ) } ]",
+      },
+      {
+        "]b",
+        mode = { "n", "x", "o" },
+        function()
+          vim.fn.search("[({\\[]", "W")
+        end,
+        desc = "Next opening bracket ( { [",
+      },
+      {
+        "[b",
+        mode = { "n", "x", "o" },
+        function()
+          vim.fn.search("[({\\[]", "bW")
+        end,
+        desc = "Previous opening bracket ( { [",
+      },
+      {
+        "]B",
+        mode = { "n", "x", "o" },
+        function()
+          vim.fn.search("[)}\\]]", "W")
+        end,
+        desc = "Next closing bracket ) } ]",
+      },
+      {
+        "[B",
+        mode = { "n", "x", "o" },
+        function()
+          vim.fn.search("[)}\\]]", "bW")
+        end,
+        desc = "Previous closing bracket ) } ]",
+      },
     },
   },
 }

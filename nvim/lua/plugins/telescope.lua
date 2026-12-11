@@ -16,19 +16,6 @@ return {
     opts = function()
       local actions = require("telescope.actions")
 
-      -- Helper to restore folds after Telescope opens a file
-      -- (Telescope has an internal hack that resets foldmethod="expr", which wipes out views unless reloaded)
-      local open_with_folds = function(action)
-        return function(prompt_bufnr)
-          action(prompt_bufnr)
-          vim.defer_fn(function()
-            if vim.bo.buftype == "" and vim.fn.expand("%") ~= "" then
-              vim.cmd("silent! loadview")
-            end
-          end, 40)
-        end
-      end
-
       local find_command
       local fd_bin = vim.fn.executable("fd") == 1 and "fd"
         or (vim.fn.executable("fdfind") == 1 and "fdfind" or nil)
@@ -86,10 +73,10 @@ return {
           },
           mappings = {
             i = {
-              ["<CR>"] = open_with_folds(actions.select_default),
-              ["<C-s>"] = open_with_folds(actions.select_horizontal),
-              ["<C-v>"] = open_with_folds(actions.select_vertical),
-              ["<C-t>"] = open_with_folds(actions.select_tab),
+              ["<CR>"] = actions.select_default,
+              ["<C-s>"] = actions.select_horizontal,
+              ["<C-v>"] = actions.select_vertical,
+              ["<C-t>"] = actions.select_tab,
               ["<C-n>"] = actions.move_selection_next,
               ["<C-p>"] = actions.move_selection_previous,
               ["<C-j>"] = actions.move_selection_next,
@@ -98,10 +85,10 @@ return {
               ["<C-q>"] = actions.send_to_qflist + actions.open_qflist,
             },
             n = {
-              ["<CR>"] = open_with_folds(actions.select_default),
-              ["<C-s>"] = open_with_folds(actions.select_horizontal),
-              ["<C-v>"] = open_with_folds(actions.select_vertical),
-              ["<C-t>"] = open_with_folds(actions.select_tab),
+              ["<CR>"] = actions.select_default,
+              ["<C-s>"] = actions.select_horizontal,
+              ["<C-v>"] = actions.select_vertical,
+              ["<C-t>"] = actions.select_tab,
               ["q"] = actions.close,
               ["<C-c>"] = actions.close,
             },
