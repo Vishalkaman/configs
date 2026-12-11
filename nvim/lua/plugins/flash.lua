@@ -93,7 +93,15 @@ return {
               mode = "search",
               max_length = 0,
             },
-            label = { after = { 0, 0 }, matches = false },
+            label = {
+              before = false,
+              after = true,
+              style = "inline",
+            },
+            highlight = {
+              backdrop = true,
+              matches = true,
+            },
             pattern = "[][(){}]",
           })
         end,
